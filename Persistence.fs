@@ -193,6 +193,13 @@ module Persistence =
             Ok ()
         with ex -> Error ex.Message
 
+    let private themeOfName (s: string) : Theme =
+        match (if isNull s then "" else s).Trim().ToLowerInvariant() with
+        | "sunset"
+        | "dynamic" -> Sunset
+        | "light" -> Light
+        | _ -> Dark
+
     let tryLoadSettings () : Result<AppSettings, string> =
         try
             migrateLegacyIfNeeded()
@@ -211,10 +218,10 @@ module Persistence =
                         let theme =
                             if root.TryGetProperty("Theme", &themeEl) then
                                 match themeEl.ValueKind with
-                                | JsonValueKind.String when String.Equals(themeEl.GetString(), "Sunset", StringComparison.OrdinalIgnoreCase) -> Sunset
+                                | JsonValueKind.String -> themeOfName (themeEl.GetString())
                                 | JsonValueKind.Object ->
                                     let mutable caseEl = Unchecked.defaultof<JsonElement>
-                                    if themeEl.TryGetProperty("Case", &caseEl) && caseEl.GetString() = "Sunset" then Sunset else Dark
+                                    if themeEl.TryGetProperty("Case", &caseEl) && caseEl.ValueKind = JsonValueKind.String then themeOfName (caseEl.GetString()) else Dark
                                 | _ -> Dark
                             else Dark
                         let mutable accentEl = Unchecked.defaultof<JsonElement>
@@ -243,7 +250,7 @@ module Persistence =
             let json =
                 writeJson (fun w ->
                     w.WriteStartObject()
-                    w.WriteString("Theme", (match settings.Theme with Sunset -> "Sunset" | Dark -> "Dark"))
+                    w.WriteString("Theme", (match settings.Theme with Sunset -> "Sunset" | Light -> "Light" | Dark -> "Dark"))
                     w.WriteString("Accent", settings.Accent)
                     match settings.BackgroundPath with
                     | Some p when not (String.IsNullOrWhiteSpace p) -> w.WriteString("BackgroundPath", p)

@@ -11,6 +11,7 @@ type Contact =
       PhotoPath: string option }
 
 type Theme =
+    | Light
     | Dark
     | Sunset
 
@@ -19,6 +20,7 @@ type Page =
     | AddContact
     | Statistics
     | Settings
+    | About
 
 type AppSettings =
     { Theme: Theme

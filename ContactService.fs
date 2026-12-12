@@ -33,9 +33,13 @@ module ContactService =
         n.Length <= 80 &&
         Regex.IsMatch(n, @"^[\p{L}\p{M}][\p{L}\p{M}\s\.\-']*$")
 
+    // Accepts Egyptian mobiles (01x / +201x), Egyptian landlines (0 + area code),
+    // and general international numbers (optional +, 7-15 digits).
     let validPhone (phone: string) =
         let p = normalizePhone phone
         Regex.IsMatch(p, @"^(01[0125][0-9]{8}|\+20(10|11|12|15)[0-9]{8})$")
+        || Regex.IsMatch(p, @"^0[2-9][0-9]{7,8}$")
+        || Regex.IsMatch(p, @"^\+[1-9][0-9]{6,14}$")
 
     let validEmail (email: string) =
         if String.IsNullOrWhiteSpace email then true
@@ -99,16 +103,33 @@ module ContactService =
     let all (book: Map<int, Contact>) =
         book |> Map.toList |> List.map snd |> List.sortByDescending (fun c -> c.Id)
 
-    let search (book: Map<int, Contact>) (query: string) =
-        let q = if isNull query then "" else query.Trim().ToLowerInvariant()
+    type SearchMode =
+        | AllFields
+        | ByName
+        | ByPhone
+
+    let private nameMatches (q: string) (c: Contact) =
+        c.Name.ToLowerInvariant().Contains q
+
+    let private phoneMatches (q: string) (c: Contact) =
         let qPhone = canonicalPhone q
-        all book
-        |> List.filter (fun c ->
-            q = "" ||
-            c.Name.ToLowerInvariant().Contains q ||
-            c.Phone.Contains q ||
-            (qPhone <> "" && (canonicalPhone c.Phone).Contains qPhone) ||
-            c.Email.ToLowerInvariant().Contains q)
+        c.Phone.Contains q ||
+        (qPhone <> "" && (canonicalPhone c.Phone).Contains qPhone)
+
+    let private emailMatches (q: string) (c: Contact) =
+        c.Email.ToLowerInvariant().Contains q
+
+    let searchBy (mode: SearchMode) (book: Map<int, Contact>) (query: string) =
+        let q = if isNull query then "" else (normalizeName query).ToLowerInvariant()
+        let predicate =
+            match mode with
+            | AllFields -> fun c -> nameMatches q c || phoneMatches q c || emailMatches q c
+            | ByName -> nameMatches q
+            | ByPhone -> phoneMatches q
+        all book |> List.filter (fun c -> q = "" || predicate c)
+
+    let search (book: Map<int, Contact>) (query: string) =
+        searchBy AllFields book query
 
     let private toLocalDate (dt: DateTime) =
         let local =
