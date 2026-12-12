@@ -128,9 +128,6 @@ module ContactService =
             | ByPhone -> phoneMatches q
         all book |> List.filter (fun c -> q = "" || predicate c)
 
-    let search (book: Map<int, Contact>) (query: string) =
-        searchBy AllFields book query
-
     let private toLocalDate (dt: DateTime) =
         let local =
             match dt.Kind with

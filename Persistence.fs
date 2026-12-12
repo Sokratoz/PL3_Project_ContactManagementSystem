@@ -36,7 +36,7 @@ module Persistence =
                 for f in Directory.GetFiles(oldImages) do
                     let dst = Path.Combine(imagesFolder, Path.GetFileName(f))
                     if not (File.Exists dst) then File.Copy(f, dst, false)
-        with _ -> ()
+        with ex -> System.Diagnostics.Debug.WriteLine("migrateLegacyIfNeeded: " + ex.Message)
 
     let private writeJson (writeFn: Utf8JsonWriter -> unit) : string =
         use ms = new MemoryStream()
@@ -167,11 +167,6 @@ module Persistence =
             backupCorruptFile contactsFile
             Error ("Failed to read contacts.json (original file backed up and preserved): " + ex.Message)
 
-    let loadContacts () : Map<int, Contact> =
-        match tryLoadContacts() with
-        | Ok m -> m
-        | Error _ -> Map.empty
-
     let saveContacts (book: Map<int, Contact>) : Result<unit, string> =
         try
             let json =
@@ -239,11 +234,6 @@ module Persistence =
         with ex ->
             backupCorruptFile settingsFile
             Error ("Failed to read settings.json (original file backed up and preserved): " + ex.Message)
-
-    let loadSettings () : AppSettings =
-        match tryLoadSettings() with
-        | Ok s -> s
-        | Error _ -> Defaults.settings
 
     let saveSettings (settings: AppSettings) : Result<unit, string> =
         try
@@ -313,7 +303,7 @@ module Persistence =
                         | None -> false)
                 if inAppImages && not stillUsed && File.Exists fullTarget then
                     File.Delete fullTarget
-            with _ -> ()
+            with ex -> System.Diagnostics.Debug.WriteLine("deleteUnusedImage: " + ex.Message)
         | _ -> ()
 
     let private csvEscape (s: string) =
@@ -348,11 +338,6 @@ module Persistence =
                 try if File.Exists tmp then File.Delete tmp with _ -> ()
                 reraise()
         with ex -> Error ex.Message
-
-    let exportCsv (path: string) (contacts: Contact list) : unit =
-        match tryExportCsv path contacts with
-        | Ok () -> ()
-        | Error msg -> failwith msg
 
     let private parseCsvRecords (content: string) : Result<string array list, string> =
         let records = ResizeArray<string array>()
@@ -455,8 +440,3 @@ module Persistence =
                                     valid.Add({ Id = id; Name = name; Phone = phone; Email = email; CreatedAt = createdAt; PhotoPath = photo })
                             Ok (valid.ToArray(), warnings |> Seq.toList)
         with ex -> Error ("Failed to import CSV: " + ex.Message)
-
-    let importCsv (path: string) : Contact array =
-        match tryImportCsv path with
-        | Ok (contacts, _) -> contacts
-        | Error _ -> [||]

@@ -1,30 +1,36 @@
-# Contact Manager (F# / .NET 8 / Windows Forms)
+# Contact Management System (F# / .NET 8 / Windows Forms)
 
-A dark glassmorphism Contact Management System built with F#, .NET 8 (`net8.0-windows`), Windows Forms, GDI+, and `System.Text.Json`.
+A desktop Contact Management System built in F# with .NET 8 (`net8.0-windows`), Windows Forms, GDI+ glassmorphism UI, and atomic JSON/CSV persistence.
 
-## Requirements
+## Features
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (Windows)
-- No external NuGet packages required
+- Add, edit, and delete contacts with confirmation and optional profile photos.
+- Live search by name, phone number, or across all fields (`All fields` / `Name` / `Phone`).
+- UTF-8 CSV import and export (supporting Arabic/English text, quoted commas, and multiline fields).
+- Statistics dashboard with total counts, weekly additions chart, and top email domains.
+- Themes (`Light`, `Dark`, `Dynamic` time-of-day backgrounds), accent colors, and 60fps animations toggle.
+- Live clock and async Open-Meteo weather card with offline fallback.
 
-## Installation & Running
+## Build and Run
 
 ```powershell
-dotnet clean
-dotnet restore
 dotnet build
 dotnet run
 ```
 
-## Features
+## Project Structure
 
-- **Dark Glassmorphism UI**: Rounded translucent cards, dynamic time-of-day backgrounds (`assets/morning.jpg`, `afternoon.jpg`, `sunset.jpg`, `night.jpg`) or custom image, and smooth 60fps animations (fade-in, slide+cross-fade page transitions, hover glow, sliding row selection, staggered rows, count-up stats, and chart bar animations).
-- **Contact Management**: Add, edit, delete, live search (name, phone, email), circular avatars or profile photos, and right-hand detail card.
-- **Validation**: Supports Arabic and English names, Egyptian mobile numbers (`010/011/012/015` and `+20` formats), optional email validation, and duplicate phone detection (including `+20` vs `01...`).
-- **Statistics**: Total contacts, contacts with email, contacts with phone, contacts added this week, 7-day bar chart, and top email domains.
-- **Settings & Data Safety**:
-  - Data stored in `%LOCALAPPDATA%\ContactManagementSystem\` (`contacts.json`, `settings.json`, `images/`).
-  - Atomic file writes via `.tmp` replacement and automatic `.corrupt.<timestamp>.bak` backup if a JSON file is corrupted.
-  - UTF-8 (with BOM) CSV import/export supporting Arabic text, quoted fields, commas, and multiline values.
-- **Clock & Weather**: Live clock and async Open-Meteo weather for Cairo, EG with offline fallback.
-- **Keyboard Shortcuts**: `Ctrl+N` (Add Contact), `Ctrl+F` (Focus Search), `F5` (Refresh), `Delete` (Delete selected contact).
+- `Domain.fs`: Immutable domain types (`Contact`, `Theme`, `Page`, `AppSettings`, `Defaults`).
+- `ContactService.fs`: Pure validation, CRUD operations, search, and statistics functions.
+- `Persistence.fs`: Atomic JSON storage, legacy migration, image management, and RFC 4180 CSV import/export.
+- `Controls.fs`: Custom double-buffered GDI+ controls, icons, glass cards, and animations.
+- `Program.fs`: Page rendering (`Contacts`, `Add Contact`, `Statistics`, `Settings`), weather fetch, and `main` entry point.
+- `PL3_Project_Contact Management System.fsproj`: .NET 8 Windows Forms project configuration and asset includes.
+
+## Data Storage
+
+Application data (`contacts.json`, `settings.json`, and `images/`) is stored in:
+
+```text
+%LocalAppData%\ContactManagementSystem
+```
